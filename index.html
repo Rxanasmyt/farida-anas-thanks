@@ -94,6 +94,38 @@ body.shown .ecg .hrt{animation:pop .8s ease 3.6s forwards,beat 1.8s ease-in-out 
 </main>
 
 <style>
+.gal{position:relative;z-index:2;max-width:460px;margin:40px auto 0;padding:0 22px;text-align:center}
+.h2{font-family:'Pinyon Script',cursive;font-size:36px;color:var(--brown);line-height:1.2;margin:0 0 4px}
+.h2s{font-size:13px;color:var(--mauve);letter-spacing:.06em;margin-bottom:16px}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
+.strip::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;aspect-ratio:4/5;border-radius:22px;overflow:hidden;border:7px solid #fffaf5;box-shadow:0 18px 40px rgba(139,94,78,.25);background:#fffaf5}
+.slide img{width:100%;height:100%;object-fit:cover;mix-blend-mode:normal}
+.dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:var(--tan);opacity:.5;cursor:pointer;transition:all .3s}
+.dots button.on{width:22px;border-radius:5px;background:var(--brown);opacity:1}
+.days{position:relative;z-index:2;max-width:460px;margin:46px auto 0;padding:0 22px;text-align:center}
+.dl{font-family:'Cormorant Garamond',serif;font-size:15px;letter-spacing:.34em;color:var(--brown);font-weight:600;text-transform:uppercase}
+.dn{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:84px;line-height:1.05;color:var(--brown);margin:4px 0 0;text-shadow:0 0 30px rgba(232,169,176,.6)}
+.dt{font-size:15px;color:var(--mauve);max-width:320px;margin:0 auto}
+</style>
+<section class="gal" data-rv style="--d:0s">
+  <div class="h2">Our story</div>
+  <div class="h2s">ภาพความสุขของวันนั้น เลื่อนดูได้เลย</div>
+  <div class="strip" id="strip" tabindex="0" aria-label="ภาพงานแต่งงาน">
+    <div class="slide"><img src="img/p1.jpg" alt="คู่บ่าวสาวนั่งยิ้มหน้าฉากดอกไม้สีชมพู" style="object-position:55% 60%"></div>
+    <div class="slide"><img src="img/p2.jpg" alt="คู่บ่าวสาวยิ้มและยกมือโชว์แหวนบนบันได" style="object-position:50% 45%"></div>
+    <div class="slide"><img src="img/p3.jpg" alt="คู่บ่าวสาวยิ้มและโชว์แหวนหน้ามัสยิด" style="object-position:50% 60%"></div>
+  </div>
+  <div class="dots" id="dots"></div>
+</section>
+<section class="days" data-rv style="--d:0s">
+  <div class="dl" id="dl">Our days together</div>
+  <div class="dn" id="dn">—</div>
+  <div class="dt" id="dt"></div>
+</section>
+
+<style>
 .letter{position:relative;z-index:2;max-width:460px;margin:34px auto 0;padding:0 22px}
 .paper{background:rgba(255,252,248,.72);border:1px solid var(--line);border-radius:22px;padding:30px 24px;backdrop-filter:blur(6px);text-align:center;box-shadow:0 14px 40px rgba(139,94,78,.14)}
 .paper p{margin:0 0 14px;font-size:16.5px}
@@ -170,7 +202,7 @@ body.shown .ecg .hrt{animation:pop .8s ease 3.6s forwards,beat 1.8s ease-in-out 
 <script>
 /* ค่าเริ่มต้น: ถ้าไม่มีไฟล์ config.json หน้าจะใช้ค่านี้
    การแก้ไขปกติทำที่ไฟล์ config.json (ไม่ต้องแตะไฟล์นี้) */
-var CONFIG = { albumUrl: "", musicUrl: "" };
+var CONFIG = { albumUrl: "", musicUrl: "", weddingDate: "2027-01-16" };
 function applyConfig(c){
   var missing = [];
   [['album','albumUrl','อัลบั้ม'],['music','musicUrl','เพลย์ลิสต์']].forEach(function(x){
@@ -178,6 +210,7 @@ function applyConfig(c){
     if (c[x[1]]) { el.href = c[x[1]]; el.style.opacity = ''; }
     else { el.removeAttribute('href'); el.style.opacity = .6; missing.push(x[2]); }
   });
+  if (window.updateDays) updateDays(c.weddingDate);
   document.getElementById('note').textContent = missing.length ? 'ตัวอย่าง: ยังไม่ได้ใส่ลิงก์' + missing.join(' และ') : '';
   [['eng','titleEn'],['title','titleTh'],['m1','message1'],['m2','message2'],['m3','message3'],['signName','signName'],['signSmall','signSmall']].forEach(function(x){
     if (c[x[1]]) document.getElementById(x[0]).textContent = c[x[1]];
@@ -222,6 +255,55 @@ try {
     P.forEach(function(p,i){ p.y+=p.v; p.sw+=p.sp; p.x+=Math.sin(p.sw)*.7; p.r+=p.rs; if(p.y>H+20) P[i]=mk(true); petal(p); });
     requestAnimationFrame(tick);
   })();
+})();
+</script>
+<script>
+(function(){
+  /* ---- day counter ---- */
+  var target = 0, animated = false, shownDate = '';
+  var dn = document.getElementById('dn'), dl = document.getElementById('dl'), dt = document.getElementById('dt');
+  window.updateDays = function(dateStr){
+    dateStr = dateStr || '2027-01-16';
+    var p = dateStr.split('-'); if (p.length !== 3) return;
+    var n = new Date(Date.now() + 7*36e5);
+    var today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
+    var diff = Math.round((today - Date.UTC(+p[0], +p[1]-1, +p[2])) / 864e5);
+    if (diff < 0) { target = -diff; dl.textContent = 'Counting down'; dt.textContent = 'วัน ก่อนถึงวันที่เราจะได้เป็นครอบครัวเดียวกัน'; }
+    else if (diff === 0) { target = 1; dl.textContent = 'Day one'; dt.textContent = 'วันนี้คือวันแรกของการเป็นครอบครัว ขอบคุณที่อยู่ในวันนี้ด้วยกัน'; }
+    else { target = diff + 1; dl.textContent = 'Our days together'; dt.textContent = 'วันนี้คือวันที่ ' + target + ' ของ Farida & Anas ในฐานะคู่ชีวิต และเรายังรักกันเหมือนวันแรก'; }
+    if (animated) dn.textContent = target;
+    else if (!dn.dataset.set) { dn.textContent = '0'; dn.dataset.set = 1; }
+  };
+  updateDays(typeof CONFIG !== 'undefined' ? CONFIG.weddingDate : '');
+  var dsec = document.querySelector('.days');
+  function countUp(){
+    if (animated) return; animated = true;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) { dn.textContent = target; return; }
+    var t0 = performance.now(), dur = 1800;
+    (function f(t){ var k = Math.min(1,(t-t0)/dur); dn.textContent = Math.round(target * (1 - Math.pow(1-k,3))); if (k<1) requestAnimationFrame(f); else dn.textContent = target; })(t0);
+  }
+  if ('IntersectionObserver' in window) {
+    var io2 = new IntersectionObserver(function(es){ if (es[0].isIntersecting) { countUp(); io2.disconnect(); } }, {threshold:.5});
+    io2.observe(dsec);
+  } else { countUp(); }
+
+  /* ---- photo slider ---- */
+  var strip = document.getElementById('strip'), dots = document.getElementById('dots');
+  var slides = strip.children, cur = 0, paused = false;
+  function step(){ return strip.clientWidth + 12; }
+  for (var i = 0; i < slides.length; i++) (function(i){
+    var b = document.createElement('button'); b.setAttribute('aria-label','รูปที่ '+(i+1));
+    b.onclick = function(){ paused = true; go(i); }; dots.appendChild(b);
+  })(i);
+  function mark(){ cur = Math.round(strip.scrollLeft / step()); [].forEach.call(dots.children, function(d,k){ d.classList.toggle('on', k === cur); }); }
+  function go(i){ strip.scrollTo({left: i*step(), behavior:'smooth'}); }
+  strip.addEventListener('scroll', mark, {passive:true});
+  ['touchstart','mousedown','keydown'].forEach(function(ev){ strip.addEventListener(ev, function(){ paused = true; }, {passive:true}); });
+  mark();
+  var visible = false;
+  if ('IntersectionObserver' in window) new IntersectionObserver(function(es){ visible = es[0].isIntersecting; }, {threshold:.6}).observe(strip);
+  if (!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches))
+    setInterval(function(){ if (!paused && visible) go((cur+1) % slides.length); }, 4500);
 })();
 </script>
 </body>
