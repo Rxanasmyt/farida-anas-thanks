@@ -98,17 +98,18 @@ body.shown .ecg .hrt{animation:pop .8s ease 3.6s forwards,beat 1.8s ease-in-out 
 .paper{background:rgba(255,252,248,.72);border:1px solid var(--line);border-radius:22px;padding:30px 24px;backdrop-filter:blur(6px);text-align:center;box-shadow:0 14px 40px rgba(139,94,78,.14)}
 .paper p{margin:0 0 14px;font-size:16.5px}
 .paper .big{font-family:'Pinyon Script','Anuphan',cursive;font-size:30px;color:var(--brown);margin-bottom:16px;line-height:1.35}
+.paper .big em{font-style:normal}
 .paper .big span{font-family:'Anuphan',sans-serif;font-size:19px;font-weight:500;display:block}
 .sign{font-family:'Pinyon Script',cursive;font-size:30px;color:var(--brown);margin-top:18px;line-height:1.2}
 .sign small{display:block;font-family:'Anuphan',sans-serif;font-size:13px;color:var(--mauve);margin-top:4px}
 </style>
 <section class="letter">
   <div class="paper" data-rv style="--d:0s">
-    <div class="big">With all our love<span>ขอบคุณที่เป็นส่วนหนึ่งของวันที่สำคัญที่สุดของเรา</span></div>
-    <p>ขอบคุณที่เดินทางมา ขอบคุณที่ให้เวลา และขอบคุณสำหรับทุกคำอวยพรและรอยยิ้ม</p>
-    <p>วันนี้ไม่ได้มีแค่เรากับคนที่เรารัก แต่เต็มไปด้วยคนที่ทำให้เรามีวันนี้ได้ และคุณคือหนึ่งในนั้น</p>
-    <p>เราเก็บภาพและเพลงของวันนั้นไว้ให้คุณ หวังว่ามันจะทำให้คุณยิ้มได้เหมือนที่คุณทำให้เรายิ้ม</p>
-    <div class="sign">Farida &amp; Anas<small>ด้วยรักและขอบคุณอย่างสุดหัวใจ</small></div>
+    <div class="big"><em id="eng">With all our love</em><span id="title">ขอบคุณที่เป็นส่วนหนึ่งของวันที่สำคัญที่สุดของเรา</span></div>
+    <p id="m1">ขอบคุณที่เดินทางมา ขอบคุณที่ให้เวลา และขอบคุณสำหรับทุกคำอวยพรและรอยยิ้ม</p>
+    <p id="m2">วันนี้ไม่ได้มีแค่เรากับคนที่เรารัก แต่เต็มไปด้วยคนที่ทำให้เรามีวันนี้ได้ และคุณคือหนึ่งในนั้น</p>
+    <p id="m3">เราเก็บภาพและเพลงของวันนั้นไว้ให้คุณ หวังว่ามันจะทำให้คุณยิ้มได้เหมือนที่คุณทำให้เรายิ้ม</p>
+    <div class="sign"><span id="signName">Farida &amp; Anas</span><small id="signSmall">ด้วยรักและขอบคุณอย่างสุดหัวใจ</small></div>
   </div>
 </section>
 
@@ -167,20 +168,27 @@ body.shown .ecg .hrt{animation:pop .8s ease 3.6s forwards,beat 1.8s ease-in-out 
 </section>
 
 <script>
-/* ===== แก้เฉพาะส่วนนี้ ===== */
-var CONFIG = {
-  albumUrl: "",   // ลิงก์อัลบั้ม เช่น Google Photos
-  musicUrl: ""    // ลิงก์เพลย์ลิสต์ เช่น Spotify / YouTube
-};
-/* ========================= */
-(function(){
+/* ค่าเริ่มต้น: ถ้าไม่มีไฟล์ config.json หน้าจะใช้ค่านี้
+   การแก้ไขปกติทำที่ไฟล์ config.json (ไม่ต้องแตะไฟล์นี้) */
+var CONFIG = { albumUrl: "", musicUrl: "" };
+function applyConfig(c){
   var missing = [];
   [['album','albumUrl','อัลบั้ม'],['music','musicUrl','เพลย์ลิสต์']].forEach(function(x){
     var el = document.getElementById(x[0]);
-    if (CONFIG[x[1]]) el.href = CONFIG[x[1]];
+    if (c[x[1]]) { el.href = c[x[1]]; el.style.opacity = ''; }
     else { el.removeAttribute('href'); el.style.opacity = .6; missing.push(x[2]); }
   });
-  if (missing.length) document.getElementById('note').textContent = 'ตัวอย่าง: ยังไม่ได้ใส่ลิงก์' + missing.join(' และ');
+  document.getElementById('note').textContent = missing.length ? 'ตัวอย่าง: ยังไม่ได้ใส่ลิงก์' + missing.join(' และ') : '';
+  [['eng','titleEn'],['title','titleTh'],['m1','message1'],['m2','message2'],['m3','message3'],['signName','signName'],['signSmall','signSmall']].forEach(function(x){
+    if (c[x[1]]) document.getElementById(x[0]).textContent = c[x[1]];
+  });
+}
+applyConfig(CONFIG);
+try {
+  fetch('config.json', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : {}; })
+    .then(function(j){ applyConfig(Object.assign({}, CONFIG, j)); }).catch(function(){});
+} catch(e) {}
+(function(){
 
   var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(es){
     es.forEach(function(e){ if(e.isIntersecting){ e.target.style.opacity=1; e.target.style.transform=''; io.unobserve(e.target);} });
